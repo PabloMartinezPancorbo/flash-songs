@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Flash Songs</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0d090a"><meta name="description" content="Hum a tune and get a full song built around your melody.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@500;600;800&display=swap">
+<style>
+/* A dark control room. Home is lit by one coral button; each style then floods the player with its own flat colour (--c). */
+:root{color-scheme:dark;--c:#ff6f52;--on:#14090b;--bg:#0d090a;--up:#1b1416;--up2:#2a2023;--ink:#fff4f0;--soft:#b9a6a6;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 'Rethink Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;padding:0}h1{font-weight:800;font-size:clamp(38px,10vw,56px);line-height:1;letter-spacing:-.035em}h2{font-weight:800;font-size:24px;line-height:1.1;letter-spacing:-.02em}
+button,label.btn,input,select{font:inherit;color:inherit}button,.btn{border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .2s var(--ease),background-color .25s,opacity .2s}
+button:active,.btn:active{transform:scale(.96)}button:disabled{opacity:.4;cursor:default}
+.btn{min-height:50px;padding:0 20px;border-radius:25px;background:var(--up2);font-weight:600}.btn.main{background:var(--ink);color:#14090b}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}svg.f{fill:currentColor;stroke:none}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:3px}.soft{color:var(--soft)}[hidden]{display:none!important}
+.view{display:none;min-height:100dvh;padding:calc(72px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+body[data-view=home] #home,body[data-view=rec] #home,body[data-view=make] #make,body[data-view=song] #song{display:grid;animation:in .45s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-view="home">
+
+<style>
+#top{position:absolute;z-index:2;inset:0 0 auto;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 20px 0;display:flex;align-items:center;justify-content:space-between}
+#logo{font-weight:800;font-size:19px;letter-spacing:-.03em;min-height:44px;gap:7px}#logo svg{width:20px;height:24px;fill:var(--c)}
+#new{min-height:42px;padding:0 16px;background:var(--up2)}body:not([data-view=song]) #new{display:none}
+</style>
+<header id="top"><button id="logo" type="button" aria-label="Flash Songs, home"><svg viewBox="148 84 216 344"><path d="M292 84 148 286h92l-24 142 148-206h-94z"/></svg>Flash Songs</button><button id="new" class="btn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New song</button></header>
+
+<style>
+#home{grid-template-rows:auto minmax(330px,1fr) auto auto;justify-items:center;text-align:center;gap:14px}
+#home h1{max-width:9em}#home>div:first-child{display:grid;gap:12px;justify-items:center}#home>div:first-child p{font-size:18px;max-width:28ch}
+#orb{position:relative;width:100%;max-width:560px;display:grid;place-items:center;align-self:stretch}
+#orb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#rec{position:relative;width:208px;height:208px;border-radius:50%;background:var(--c);color:var(--on);flex-direction:column;gap:6px;font-weight:800;font-size:21px;letter-spacing:-.02em}
+#rec::before,#rec::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);z-index:-1;opacity:.2;transform:scale(calc(1.16 + var(--lv,0)*.3));transition:transform .09s linear}
+#rec::after{opacity:.1;transform:scale(calc(1.36 + var(--lv,0)*.5))}
+body[data-view=home] #rec::before{animation:br 3.4s ease-in-out infinite}body[data-view=home] #rec::after{animation:br 3.4s ease-in-out .25s infinite}@keyframes br{50%{scale:1.05}}
+#rec svg{width:58px;height:58px}#rec .sq{display:none}body[data-view=rec] #rec .sq{display:block}body[data-view=rec] #rec .mic{display:none}
+#clock{font-variant-numeric:tabular-nums}
+body[data-view=rec] .idle{visibility:hidden}.idle{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#say{min-height:24px}
+#lib{width:100%;max-width:560px;text-align:left;margin-top:14px}#lib h2{font-size:20px;margin-bottom:8px}#lib ul{list-style:none}
+#lib li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--up2)}#lib .go{flex:1;justify-content:flex-start;gap:14px;padding:10px 0;text-align:left}#lib .go svg{width:56px;height:56px;border-radius:10px;flex:none}
+#lib .go b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lib .go small{font-size:14px;color:var(--soft)}#lib .x{min-width:48px;min-height:48px;color:var(--soft);font-size:14px;font-weight:600}
+</style>
+<main id="home" class="view">
+  <div><h1 id="hh">Hum your next song</h1><p class="soft" id="hp">Hum, whistle or go “ta-ra-ra”. You get it back as a full song, with your own voice in tune.</p></div>
+  <div id="orb"><canvas id="wave" aria-hidden="true"></canvas>
+    <button id="rec" type="button" aria-label="Record"><svg class="i f mic" viewBox="0 0 24 24"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="i f sq" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></svg><span id="clock">Record</span></button></div>
+  <p id="say" class="soft" role="status">5 to 30 seconds is perfect</p>
+  <div class="idle"><button id="demo" class="btn" type="button"><svg class="i f" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Hear a sample</button><label class="btn file" for="file"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload<input id="file" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.3gp,.amr"></label></div>
+  <section id="lib" class="idle" style="display:block" hidden><h2>Your songs</h2><ul id="list"></ul></section>
+</main>
+
+<style>
+#make{place-content:center;justify-items:center;gap:26px;text-align:center}
+#make canvas{width:min(76vw,340px);height:min(76vw,340px);border-radius:28px;background:var(--c)}
+#stepT{font-weight:800;font-size:28px;letter-spacing:-.03em;line-height:1.1}
+#pg{width:min(76vw,340px);height:8px;border-radius:4px;background:var(--up2);overflow:hidden}#pg i{display:block;height:100%;background:var(--c);width:100%;transform-origin:left;transform:scaleX(0);transition:transform .35s var(--ease)}
+</style>
+<main id="make" class="view"><canvas id="mart" aria-hidden="true"></canvas><p id="stepT" role="status">Finding your melody</p><div id="pg"><i></i></div></main>
+
+<style>
+#song{gap:14px;align-content:start;max-width:1160px;margin:auto}
+#art{position:relative;border-radius:28px;background:var(--c);color:var(--on);overflow:hidden;height:clamp(190px,calc(100dvh - 560px),430px);transition:background-color .5s;display:block;width:100%}
+#art canvas{position:absolute;inset:0;width:100%;height:100%}
+#tag{position:absolute;left:20px;top:17px;font-weight:800;font-size:18px;letter-spacing:-.02em}#chord{position:absolute;right:20px;top:17px;font-weight:800;font-size:18px}
+#head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#title{background:none;border:0;padding:0;font-weight:800;font-size:30px;letter-spacing:-.03em;width:100%;height:44px;border-radius:6px;text-overflow:ellipsis}
+.seg{display:inline-flex;background:var(--up2);border-radius:23px;padding:3px;flex:none}.seg button{min-height:40px;padding:0 15px;border-radius:20px;font-weight:600;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:#14090b}
+#scrub{display:block;width:100%;height:58px;touch-action:none;cursor:pointer;border-radius:6px}
+.times{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:4px}#part{color:var(--ink);font-weight:600}
+#trans{display:flex;align-items:center;justify-content:center;gap:30px}#trans>button{width:54px;height:54px}#trans svg.i{width:30px;height:30px}
+#play{position:relative;width:76px!important;height:76px!important;border-radius:50%;background:var(--ink);color:#14090b}#play svg{width:36px!important;height:36px!important}
+#ring{position:absolute;inset:-7px;border-radius:50%;border:4px solid transparent;border-top-color:var(--c);animation:sp .8s linear infinite}@keyframes sp{to{rotate:1turn}}
+#styles{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-20px;padding:4px 20px}#styles::-webkit-scrollbar{display:none}
+#styles button{flex:1 0 104px;height:74px;border-radius:18px;background:var(--up);font-weight:800;letter-spacing:-.02em;align-items:flex-end;justify-content:flex-start;padding:11px 13px;scroll-snap-align:center;position:relative;color:var(--ink);overflow:hidden}
+#styles button svg{position:absolute;left:13px;top:11px;width:36px;height:24px;stroke:var(--k);transition:stroke .25s}#styles [aria-pressed=true]{background:var(--k);color:#14090b}#styles [aria-pressed=true] svg{stroke:#14090b}
+#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#tools button{flex-direction:column;gap:6px;min-height:66px;border-radius:18px;background:var(--up);font-weight:600;font-size:14px}
+#tools #tSave{background:var(--c);color:var(--on);transition:background-color .5s}
+#note{min-height:22px;text-align:center;font-size:15px}
+@media(min-width:900px){#song{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px 48px;align-content:center}#art{grid-row:1/8;height:min(70dvh,620px)}#styles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0}#styles button{font-size:14px;padding-inline:12px 6px}}
+</style>
+<main id="song" class="view">
+  <button id="art" type="button" aria-label="Your melody. Open the note editor"><canvas id="acv"></canvas><span id="tag"></span><span id="chord"></span></button>
+  <div id="head"><input id="title" aria-label="Song title" maxlength="40" autocomplete="off" spellcheck="false"><div class="seg" role="group" aria-label="Compare"><button id="abm" type="button" aria-pressed="false">Memo</button><button id="abs" type="button" aria-pressed="true">Song</button></div></div>
+  <div><canvas id="scrub" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas><div class="times"><span id="t0">0:00</span><span id="part"></span><span id="t1">0:00</span></div></div>
+  <div id="trans"><button id="back" type="button" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24"><path d="M4 5v5h5M4.6 10A8 8 0 1 1 4 14"/></svg></button><button id="play" type="button" aria-label="Play"><svg class="i f" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><i id="ring" hidden></i></button><button id="fwd" type="button" aria-label="Forward 10 seconds"><svg class="i" viewBox="0 0 24 24"><path d="M20 5v5h-5M19.4 10A8 8 0 1 0 20 14"/></svg></button></div>
+  <div id="styles" role="group" aria-label="Style"></div>
+  <div id="tools">
+    <button type="button" data-open="dVoice"><svg class="i" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg>Sound</button>
+    <button type="button" data-open="dMix"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v9M6 17v3M12 4v3M12 11v9M18 4v10M18 18v2M4 15h4M10 9h4M16 16h4"/></svg>Mix</button>
+    <button type="button" data-open="dNotes"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h6M8 13h7M14 18h6"/></svg>Notes</button>
+    <button type="button" data-open="dSave" id="tSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Save</button>
+  </div>
+  <p id="note" class="soft" role="status"></p>
+</main>
+
+<style>
+dialog{border:0;color:var(--ink);background:var(--up);width:100%;max-width:560px;margin:auto auto 0;border-radius:28px 28px 0 0;padding:22px 20px calc(26px + env(safe-area-inset-bottom));max-height:86dvh;overflow:auto}
+dialog[open]{animation:sh .38s var(--ease)}@keyframes sh{from{transform:translateY(100%)}}dialog::backdrop{background:#000000a8}
+@media(min-width:900px){dialog{margin:auto;border-radius:28px}}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.dh button{width:44px;height:44px;border-radius:50%;background:var(--up2)}
+.sheet{display:grid;gap:18px}.sheet .seg{display:flex}.sheet .seg button{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--up2);font-weight:600;font-size:15px}.chips [aria-pressed=true]{background:var(--c);color:var(--on)}
+.sl{display:grid;grid-template-columns:5.4em minmax(0,1fr) 4.6em;gap:12px;align-items:center;min-height:48px;font-weight:600}.sl output{text-align:right;white-space:nowrap;color:var(--soft);font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:36px;background:none;margin:0;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--p),var(--up2) var(--p))}input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--p),var(--up2) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-9px}input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+#roll{display:block;width:100%;height:min(42dvh,320px);background:var(--bg);border-radius:18px;cursor:pointer;touch-action:manipulation}
+.nb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.nb .btn{padding:0;border-radius:16px}
+.save{display:grid;gap:10px}.save .btn{width:100%;min-height:56px;border-radius:18px;justify-content:space-between;padding:0 18px}.save small{font-size:14px;opacity:.72;font-weight:500}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,monospace;margin:10px 0}details p,.fine{font-size:14px;color:var(--soft)}.fine a{color:inherit}
+</style>
+<dialog id="dVoice" aria-labelledby="v1"><div class="dh"><h2 id="v1">Sound</h2></div><div class="sheet">
+  <div class="seg" role="group" aria-label="Who carries the tune"><button id="vOn" type="button">My voice, tuned</button><button id="vOff" type="button">Instrument</button></div>
+  <div class="chips" id="leads" role="group" aria-label="Instrument"></div>
+  <div><label class="sl"><span>Tempo</span><input id="bpm" type="range" min="56" max="150"><output id="bpmO"></output></label><label class="sl"><span>Key</span><input id="key" type="range" min="-6" max="6"><output id="keyO"></output></label></div>
+  <button id="chd" class="btn" type="button">Try different chords</button></div></dialog>
+<dialog id="dMix" aria-labelledby="m1"><div class="dh"><h2 id="m1">Mix</h2></div><div class="sheet"><div id="mix"></div><button id="flat" class="btn" type="button">Reset the mix</button></div></dialog>
+<dialog id="dNotes" aria-labelledby="n1"><div class="dh"><h2 id="n1">Notes</h2></div><div class="sheet"><canvas id="roll" role="img"></canvas><p class="soft" id="ename">The white line is what you sang. Tap a block to fix it.</p>
+  <div class="nb"><button id="up" class="btn" type="button">Up</button><button id="down" class="btn" type="button">Down</button><button id="del" class="btn" type="button">Delete</button><button id="undo" class="btn" type="button">Undo</button></div></div></dialog>
+<dialog id="dSave" aria-labelledby="s1"><div class="dh"><h2 id="s1">Save your song</h2></div><div class="sheet"><div class="save">
+  <button id="share" class="btn main" type="button" hidden>Share <small>Send it to anyone</small></button>
+  <button id="mp3" class="btn" type="button">MP3 <small>Small, plays anywhere</small></button>
+  <button id="wav" class="btn" type="button" hidden>WAV <small>Full studio quality</small></button>
+  <button id="mid" class="btn" type="button" hidden>MIDI <small>Edit it in a music program</small></button>
+  <button id="zip" class="btn" type="button" hidden>WAV and MIDI <small>In one ZIP</small></button></div>
+  <p id="saveMsg" class="soft" role="status"></p>
+  <details><summary>Take it further with AI</summary><p>ACE-Step 1.5 is an open source music model that can re-record a song in a new sound while following its structure. It needs a computer with a graphics card. Give it your WAV and these settings:</p><pre id="ace"></pre><button id="copy" class="btn" type="button">Copy settings</button></details>
+  <p class="fine">Built with <a href="https://github.com/lars76/swift-f0">SwiftF0</a>, <a href="https://github.com/tidalcycles/uzu-drumkit">uzu-drumkit</a>, <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a> (VSCO 2, Karoryfer, University of Iowa) and <a href="https://github.com/zhuker/lamejs">lamejs</a>.</p></div></dialog>
+<dialog id="dMic" aria-labelledby="c1"><div class="dh"><h2 id="c1">Turn on the microphone</h2></div><div class="sheet"><p id="micT"></p><button id="link" class="btn main" type="button">Copy the link</button><label class="btn file" for="cap">Use my phone’s recorder<input id="cap" type="file" accept="audio/*" capture></label></div></dialog>
+
+<script src="swiftf0-weights.js"></script><script src="listen.js"></script><script src="band.js"></script><script src="app.js"></script>
+</body></html>
