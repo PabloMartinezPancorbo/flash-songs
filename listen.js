@@ -188,12 +188,12 @@ function snap(notes,key){
 // One chord a bar: the best path between "fits the melody" and "moves the way songs move".
 const CH={major:[[0,'M'],[2,'m'],[4,'m'],[5,'M'],[7,'M'],[9,'m']],minor:[[0,'m'],[3,'M'],[5,'m'],[7,'M'],[8,'M'],[10,'M']]};
 const MOVE={major:[[0,.3,.1,.9,.9,.9],[.2,0,.1,.3,1,.1],[0,.1,0,.9,.1,.9],[.9,.4,.1,0,1,.4],[.9,0,.1,.5,0,1],[.3,.6,.3,1,.7,0]],minor:[[0,.5,.6,.3,1,.9],[.2,0,.4,.2,.8,1],[.8,.2,0,.9,.2,.6],[1.1,0,.1,0,.6,0],[.4,.9,.4,.5,0,1],[.9,.9,.1,.1,.6,0]]};
-function findChords(notes,key,bars,seed=0){
+function findChords(notes,key,bars,seed=0,prog=null){ // prog: the chord loop a genre leans on, in semitones from the key
   const C=CH[key.mode],M=MOVE[key.mode],rnd=rng(seed*77+5),bias=Array.from({length:bars},()=>C.map(()=>seed?rnd()*1.5:0));
   const fit=(b,[d,q],i)=>{
     const r=key.root+d,t=[r,r+(q==='M'?4:3),r+7].map(x=>x%12);let s=0,w=0;
     for(const k of notes){const a=Math.max(k.pos,b*16),e=Math.min(k.pos+k.len,b*16+16);if(e<=a)continue;const g=(e-a)*(.4+ACC[a%16]),p=((k.midi%12)+12)%12;w+=g;s+=g*(p===t[0]?1.1:t.includes(p)?1:-.7)}
-    return(w?2.4*s/w:0)+bias[b][i]+(b===0&&d===0?.8:0)+(b===bars-1&&(d===0||d===7)?.4:0);
+    return(w?2.4*s/w:0)+bias[b][i]+(prog&&!seed&&d===prog[b%prog.length]?1.4:0)+(b===0&&d===0?.8:0)+(b===bars-1&&(d===0||d===7)?.4:0);
   };
   let sc=C.map((c,i)=>fit(0,c,i));const bk=[];
   for(let b=1;b<bars;b++){const n=[],p=[];C.forEach((c,i)=>{let bi=0,bv=-1e9;sc.forEach((v,j)=>{const x=v+M[j][i];if(x>bv){bv=x;bi=j}});n.push(bv+fit(b,c,i));p.push(bi)});sc=n;bk.push(p)}
