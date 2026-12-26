@@ -2,6 +2,8 @@
 
 Hum, whistle or sing a tune and get a full song built around your melody. Everything runs in the browser; recordings are never uploaded.
 
+[Try it](https://pablomartinezpancorbo.github.io/flash-songs/) or read [how it was made](https://pablomartinezpancorbo.github.io/flash-songs/making/).
+
 - `listen.js` finds the notes, tempo, key and chords (`worker.js` runs it in the background)
 - `styles.js` lists every instrument, drum pattern and genre; add a genre by adding one entry, then run `node check.js`
 - `kit.js` says where each recorded note sits in `sounds/`
