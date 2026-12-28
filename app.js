@@ -7,7 +7,7 @@ const fresh=()=>({style:'lofi',bpm:89,key:0,seed:0,voice:true,voxVol:100,vx:{},v
 // Songs saved before the band editor existed get their genre's standard band.
 const wake=o=>{const s=Object.assign(fresh(),o);if(!SHAPES[o.mel])s.mel='mine';if(s.vpre==='Polished')s.vpre='Pro singer';if(!STYLES[s.style])s.style='lofi';if(!o.layers){s.layers=bandFor(s.style);if(o.lead==='none')s.layers=s.layers.filter(l=>l.r!=='melody');else if(I[o.lead])s.layers.find(l=>l.r==='melody').i=o.lead}s.layers=s.layers.filter(l=>I[l.i]).map(l=>({...mkLayer(l.i,l.r),...l}));delete s.mix;delete s.lead;return s};
 const glyph=k=>{const b=STYLES[k].beat&&BEATS[STYLES[k].beat][1],p=b?null:PERC[STYLES[k].L.find(l=>l[1]==='perc')?.[0]]?.[1],h=q=>b?((b.k?.[q]||'.')!=='.'?9:0)+(((b.s||b.p||b.r)?.[q]||'.')!=='.'?7:0)+5:p?(p[q]==='.'?4:p[q]===p[0]?19:12):q%4===0?19:q%2?4:10;return Array.from({length:16},(_,q)=>`<rect x="${q*2.7}" y="${22-h(q)}" width="1.7" height="${h(q)}" rx=".8"/>`).join('')};
-let S=fresh(),A=null,memo=null,msr=44100,id=null,isDemo=false,song=null,P0=null,peaks=null,mpeaks=null,sel=-1,undo=[],job=0,busy=false,again=false,want=false,mode='song',timer=0;
+let fromTake=false,S=fresh(),A=null,memo=null,msr=44100,id=null,isDemo=false,song=null,P0=null,peaks=null,mpeaks=null,sel=-1,undo=[],job=0,busy=false,again=false,want=false,mode='song',timer=0;
 const au=new Audio(),mu=new Audio(),cur=()=>mode==='song'?au:mu;
 const mmss=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const dur=a=>isFinite(a.duration)?a.duration:0;
@@ -97,7 +97,7 @@ async function make(){
     if(mine===job&&!again){
       const frac=!first&&peaks&&dur(au)?au.currentTime/dur(au):0;if(!au.paused&&peaks)want=true;
       const l=o.buf.getChannelData(0),w=wav([l,o.buf.getChannelData(1)],o.buf.sampleRate);song={buf:o.buf,ev:o.ev,bpm:s.bpm,wav:w};P0=o.P;peaks=peakOf(l);
-      au.pause();au.addEventListener('loadedmetadata',()=>{if(frac)au.currentTime=frac*dur(au);if(want&&mode==='song'&&B.dataset.view==='song'){want=false;start()}paint()},{once:true});if(first){bar(1);view('song')}url(au,w);note('');keepSong();
+      au.pause();au.addEventListener('loadedmetadata',()=>{if(frac)au.currentTime=frac*dur(au);if(want&&mode==='song'&&B.dataset.view==='song'){want=false;start()}paint()},{once:true});if(first){bar(1);view('song')}url(au,w);note('');keepSong();if(first&&fromTake){fromTake=false;if(!Tour.seen)setTimeout(()=>{if(B.dataset.view==='song'&&!Tour.on&&!document.querySelector('dialog[open]'))tour()},1400)}
     }
   }catch(e){console.error(e);if(mine===job){want=false;if(B.dataset.view==='make')view('song');note(/^sound/.test(e.message)?'The instruments could not load. Check your connection, then press play.':'This device could not finish the song. Try a shorter hum or another style.')}}
   busy=false;icon();if(again)make();
@@ -113,7 +113,7 @@ async function take(x,sr){
   try{
     const a=await find(x,sr,v=>me===job&&bar(v*.4));if(me!==job)return;
     const st=S.style;reset();S=fresh();S.style=st;S.layers=bandFor(st);A=a;memo=x;msr=sr;isDemo=false;id='s'+Date.now();S.bpm=fitTempo(A.bpm,st);rechord();mpeaks=peakOf(x);url(mu,wav([x],sr));
-    $('title').value='My song '+(count+1);want=true;ui();paint();make();
+    $('title').value='My song '+(count+1);want=true;fromTake=true;ui();paint();make();
   }catch(e){if(me!==job)return;stop();view('home');if(!/silent|few/.test(e.message))console.error(e);say({silent:'That was silent. Try again, closer to the phone.',few:'I could not hear a clear tune. Hum one note at a time, somewhere quiet.'}[e.message]||'Something went wrong. Please try again.')}
 }
 async function fromBlob(b){
@@ -230,7 +230,8 @@ async function sample(){
   const me=job;try{const b=await decode(await(await fetch('sounds/demo.mp3')).arrayBuffer());if(me===job&&!song){peaks=peakOf(b.getChannelData(0));paint()}}catch{}
 }
 $('demo').onclick=sample;
-const home=()=>{if(mr)return;stop();job++;view('home');library();say('5 to 30 seconds is perfect')};$('logo').onclick=home;$('new').onclick=home;
+const tour=()=>Tour.start(done=>note(done?'That’s everything. Tap ? to see it again.':'Tap ? whenever you want the tour.'));$('help').onclick=tour;
+const home=()=>{if(mr)return;Tour.end();stop();job++;view('home');library();say('5 to 30 seconds is perfect')};$('logo').onclick=home;$('new').onclick=home;
 
 /* ---- saving ---- */
 const fname=()=>($('title').value||'my song').normalize('NFD').replace(/[^\w -]/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'my-song';

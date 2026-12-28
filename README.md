@@ -10,6 +10,7 @@ Hum, whistle or sing a tune and get a full song built around your melody. Everyt
 - `styles.js` lists every instrument, drum pattern and genre; add a genre by adding one entry, then run `node check.js`
 - `kit.js` says where each recorded note sits in `sounds/`
 - `band.js` plays every layer, mixes and masters
+- `tour.js` shows people around on their first song
 - `app.js` runs the screens and saves songs in the browser
 
 To publish: Settings > Pages > Deploy from a branch > `main`, `/ (root)`. To run locally: `python3 -m http.server`, then open http://localhost:8000.
