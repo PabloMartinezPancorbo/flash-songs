@@ -5,9 +5,11 @@ Hum, whistle or sing a tune and get a full song built around your melody. Everyt
 [Try it](https://pablomartinezpancorbo.github.io/flash-songs/) or read [how it was made](https://pablomartinezpancorbo.github.io/flash-songs/making/).
 
 - `listen.js` finds the notes, tempo, key and chords (`worker.js` runs it in the background)
+- `melody.js` reshapes a tune with habits that well-loved melodies share
+- `voice.js` cleans the recording and sings it again in tune, with steady volume, slides and vibrato
 - `styles.js` lists every instrument, drum pattern and genre; add a genre by adding one entry, then run `node check.js`
 - `kit.js` says where each recorded note sits in `sounds/`
-- `band.js` retunes the voice, plays every layer, mixes and masters
+- `band.js` plays every layer, mixes and masters
 - `app.js` runs the screens and saves songs in the browser
 
 To publish: Settings > Pages > Deploy from a branch > `main`, `/ (root)`. To run locally: `python3 -m http.server`, then open http://localhost:8000.

@@ -137,7 +137,24 @@ function findNotes(F){
     let a1=a;while(a1<e-3&&!on(a1))a1++;let e1=e;while(e1>a1+3&&!on(e1-1))e1--;
     notes.push({on:a1*F.hop,off:e1*F.hop,raw,midi:Math.round(raw),vel:Math.max(.45,Math.min(1,1+(v-top)/24))});
   }
+  // A quick slide on the way to a note belongs to that note, unless the voice starts afresh.
+  for(let i=0;i<notes.length;i++){const k=notes[i],d=k.off-k.on;if(d>=.125||notes.length<4)continue;const p=notes[i-1],n=notes[i+1],near=(q,gap)=>q&&gap<.035&&Math.abs(q.raw-k.raw)<2.3&&q.off-q.on>d*1.3;
+    const toN=near(n,n&&n.on-k.off),toP=near(p,p&&k.on-p.off);if(!toN&&!toP)continue;if(toN&&(!toP||Math.abs(n.raw-k.raw)<=Math.abs(p.raw-k.raw)+.5))n.on=k.on;else p.off=k.off;notes.splice(i--,1)}
   return{notes,tune};
+}
+// Singing without a band drifts flat or sharp. Find the scale and the slow drift that explain the whole tune best,
+// then write down the notes the singer meant. Sets midi and drift on each note and returns the key.
+function meant(notes){
+  const D=[];for(let d=-16;d<=16;d++)D.push(d/10);let best=null;
+  for(let r=0;r<12;r++){const S=SCALE.major.map(x=>(x+r)%12),dist=v=>{let b=9;for(let m=Math.floor(v)-1;m<=Math.floor(v)+2;m++)if(S.includes(((m%12)+12)%12))b=Math.min(b,Math.abs(v-m));return b};
+    let c=D.map(d=>Math.abs(d)>.6?1e9:d*d*3);const bk=[];
+    notes.forEach((k,i)=>{const w=.35+Math.min(1,(k.off-k.on)/.35),gap=i?Math.min(1,(k.on-notes[i-1].on)/.5):1,n=[],b=[];D.forEach((d,y)=>{let v=1e9,z=0;for(let x=Math.max(0,y-3);x<=Math.min(D.length-1,y+3);x++){const q=c[x]+(i?Math.abs(x-y)*.42/(.4+gap*.6):x===y?0:1e9);if(q<v){v=q;z=x}}const e=dist(k.raw-d);n.push(v+w*Math.min(3.2,e*e/.09)+.06*d*d);b.push(z)});c=n;bk.push(b)});
+    let y=0;c.forEach((v,i)=>{if(v<c[y])y=i});if(!best||c[y]<best.c){const p=[];let z=y;for(let i=notes.length-1;i>=0;i--){p.unshift(D[z]);z=bk[i][z]}best={c:c[y],r,p,S}}}
+  const loose=median(notes.map((k,i)=>{const v=k.raw-best.p[i];return Math.abs(v-Math.round(v))}))>.17;
+  notes.forEach((k,i)=>{const v=k.raw-best.p[i];k.drift=best.p[i];let m=Math.round(v);if(!best.S.includes(((m%12)+12)%12)&&(loose||Math.abs(v-m)>.25||k.off-k.on<.18)){const d=v>=m?1:-1;m=best.S.includes((((m+d)%12)+12)%12)?m+d:m-d}k.midi=m});
+  const g=findKey(notes),maj=best.r,min=(best.r+9)%12;if(g.root===maj&&g.mode==='major'||g.root===min&&g.mode==='minor')return g;
+  // the scale is settled; let the weight and the last note choose between its major and minor home
+  const wt=r=>notes.reduce((q,k,i)=>q+((((k.midi-r)%12)+12)%12===0?1:(((k.midi-r)%12)+12)%12===7?.5:0)*Math.min(8,k.len)*(i===notes.length-1?2.5:1),0);return wt(maj)>=wt(min)?{root:maj,mode:'major'}:{root:min,mode:'minor'};
 }
 
 // Hums drift, so the beat length is re-estimated from note to note while fitting a grid of sixteenths.
@@ -180,11 +197,6 @@ function findKey(notes){
     if(v>b.v)b={v,root:r,mode}}}
   return{root:b.root,mode:b.mode};
 }
-function snap(notes,key){
-  const ok=new Set(SCALE[key.mode].map(d=>(d+key.root)%12));if(key.mode==='minor')ok.add((key.root+11)%12);
-  const loose=notes.reduce((a,k)=>a+Math.abs(k.raw-Math.round(k.raw)),0)/notes.length>.2; // a steady singer means it; a wobbly one gets help
-  for(const k of notes){if(k.edited)continue;let m=Math.round(k.raw);if((loose||Math.abs(k.raw-m)>.3)&&!ok.has(((m%12)+12)%12)){const d=k.raw>=m?1:-1;m=ok.has((((m+d)%12)+12)%12)?m+d:m-d}k.midi=m}
-}
 // One chord a bar: the best path between "fits the melody" and "moves the way songs move".
 const CH={major:[[0,'M'],[2,'m'],[4,'m'],[5,'M'],[7,'M'],[9,'m']],minor:[[0,'m'],[3,'M'],[5,'m'],[7,'M'],[8,'M'],[10,'M']]};
 const MOVE={major:[[0,.3,.1,.9,.9,.9],[.2,0,.1,.3,1,.1],[0,.1,0,.9,.1,.9],[.9,.4,.1,0,1,.4],[.9,0,.1,.5,0,1],[.3,.6,.3,1,.7,0]],minor:[[0,.5,.6,.3,1,.9],[.2,0,.4,.2,.8,1],[.8,.2,0,.9,.2,.6],[1.1,0,.1,0,.6,0],[.4,.9,.4,.5,0,1],[.9,.9,.1,.1,.6,0]]};
@@ -209,7 +221,7 @@ async function listen(x,sr,tick){
   const F=await SF0(y,tick),{notes,tune}=findNotes(F);
   if(notes.length<3)throw Error('few');
   const bpm=findTempo(notes),bars=placeBars(notes);
-  const key=findKey(notes);snap(notes,key);
+  const key=meant(notes);
   return{F,notes:notes.filter(k=>k.len>0),tune,bpm,bars,key};
 }
 // A made-up, off-key, uneven hum to try the page with.

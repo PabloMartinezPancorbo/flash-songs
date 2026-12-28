@@ -74,7 +74,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background
   <div><h3>The first artwork looked like bugs</h3><p>Real ones, with legs. I scrapped it for the single ribbon at the top of this page.</p></div>
 </div></section>
 
-<section id="lim"><style>#lim{display:grid;gap:22px}#lim p{color:var(--soft)}</style><h2>What still needs work</h2><p>The test hums were made by a computer, so real voices will be harder. The agent that built it can’t hear, so it checked loudness, tuning and timing with numbers, and left the listening to me.</p><p>It sounds like a good demo, not a studio record. Most of the instruments are real recordings, but they’re played by rules. The next step is handing the finished arrangement to an open music model that can perform it.</p></section>
+<section id="lim"><style>#lim{display:grid;gap:22px}#lim p{color:var(--soft)}</style><h2>What still needs work</h2><p>Most of the test hums were made by a computer, and only two came from real singers, so your voice may still surprise it. The agent that built it can’t hear, so it checked loudness, tuning and timing with numbers, and left the listening to me.</p><p>It sounds like a good demo, not a studio record. Most of the instruments are real recordings, but they’re played by rules. The next step is handing the finished arrangement to an open music model that can perform it.</p></section>
 
 <style>
 footer{background:var(--coral);display:grid;gap:26px}footer small{font-size:15px;line-height:1.5;max-width:80ch}
@@ -82,7 +82,7 @@ footer{background:var(--coral);display:grid;gap:26px}footer small{font-size:15px
 <footer class="k"><h2>Your turn to hum</h2><p>It’s free, there’s nothing to install, and your recording stays on your device.</p><div class="row"><a class="btn dark" href="../">Open Flash Songs</a><a class="btn light" href="https://github.com/PabloMartinezPancorbo/flash-songs">Read the source</a><a class="btn" href="https://pablomartinezpancorbo.github.io/#projects">More of my projects</a></div>
 <small>Inspired by <a href="https://github.com/LindaHaviv/strudel-covers">Strudel Covers</a> by Linda Vivah. Built on <a href="https://github.com/lars76/swift-f0">SwiftF0</a>, <a href="https://github.com/tidalcycles/uzu-drumkit">uzu-drumkit</a>, <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, <a href="https://github.com/sgossner/VCSL">VCSL</a>, <a href="https://github.com/sfzinstruments/virtuosity_drums">Virtuosity Drums</a>, FluidR3 GM by Frank Wen (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and <a href="https://github.com/zhuker/lamejs">lamejs</a>. Times are from 26 and 27 December 2026, Madrid time.</small></footer>
 
-<script src="../listen.js"></script><script src="../kit.js"></script><script src="../styles.js"></script><script src="../band.js"></script>
+<script src="../listen.js"></script><script src="../voice.js"></script><script src="../kit.js"></script><script src="../styles.js"></script><script src="../band.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),PL='<svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',PZ='<svg class="i" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
@@ -103,15 +103,15 @@ function hero(){
   g.save();g.beginPath();g.rect(0,0,cut,h);g.clip();g.strokeStyle='#fff';g.lineWidth=4;for(const k of N){g.beginPath();let on=0;for(let t=Math.floor(k.on/.016);t<k.off/.016;t++){const m=hz2m(A.F.pitch[t])-A.tune;if(A.F.conf[t]<.5||Math.abs(m-k.raw)>2.5){on=0;continue}const x=X(k.pos+(t*.016-k.on)/(k.off-k.on)*k.len*.96),y=Y(k.midi+(m-k.midi)*1.5);on?g.lineTo(x,y):g.moveTo(x,y);on=1}g.stroke()}g.restore();
   let y=h/2;P.forEach(([a,b,v],i)=>{if(cut>=a){const n=P[i+1];y=v;if(n&&cut>b){const t=Math.min(1,(cut-b)/(n[0]-b||1)),e=t*t*(3-2*t);y=v+(n[2]-v)*e}}else if(!i)y=v});g.fillStyle='#fff';g.beginPath();g.arc(Math.max(wd*.8,Math.min(w-wd*.8,cut)),y,wd*.8,0,7);g.fill();
 }
-// The same arithmetic the app uses for its Auto-Tune, drawn.
+// How far the Auto-Tune pulls each moment of the hum towards its note.
 function dial(){
-  $('tv').textContent=$('ti').value+'%';$('ti').style.setProperty('--p',$('ti').value+'%');if(!A)return;const{g,w,h}=fit($('tc')),N=A.notes.slice(0,5),t=+$('ti').value,mix=Math.min(1,t/75),kp=.35*(1-Math.max(0,(t-75)/25)),Y=scale(N,h,56),t0=N[0].on-.08,t1=N[4].off+.05,X=s=>18+(s-t0)/(t1-t0)*(w-36);
+  $('tv').textContent=$('ti').value+'%';$('ti').style.setProperty('--p',$('ti').value+'%');if(!A)return;const{g,w,h}=fit($('tc')),N=A.notes.slice(0,5),t=+$('ti').value,mix=Math.min(1,t/75),kp=.12*(1-Math.max(0,(t-75)/25)),Y=scale(N,h,56),t0=N[0].on-.08,t1=N[4].off+.05,X=s=>18+(s-t0)/(t1-t0)*(w-36);
   g.font="800 15px 'Rethink Sans',sans-serif";for(const k of N){g.fillStyle='#c4b0ff38';const y=Y(k.midi);g.beginPath();g.roundRect?g.roundRect(X(k.on),y-13,X(k.off)-X(k.on),26,8):g.rect(X(k.on),y-13,X(k.off)-X(k.on),26);g.fill();g.fillStyle='#c4b0ff';g.fillText(NAMES[k.midi%12],X(k.on)+2,y-22)}
   g.lineWidth=5;g.strokeStyle='#fff';for(const k of N){g.beginPath();let on=0,cur=null;for(let i=Math.ceil(k.on/.016);i<k.off/.016;i++){if(A.F.conf[i]<.5){on=0;continue}const dev=Math.max(-1.2,Math.min(1.2,hz2m(A.F.pitch[i])-A.tune-k.raw)),own=k.raw+dev,v=own+(k.midi+dev*kp-own)*mix;const x=X(i*.016),y=Y(v);on?g.lineTo(x,y):g.moveTo(x,y);on=1}g.stroke()}
 }
 $('ti').oninput=()=>{if(who==='tuned'){au.pause();label()}dial()};
 $('bHum').onclick=()=>hum&&go('hum',humUrl);$('bSong').onclick=()=>go('song','../sounds/demo.mp3');
-$('bT').onclick=()=>{if(!A||who==='tuned'&&!au.paused)return go('tuned','');const P=voicePlan(hum,44100,A,15/A.bpm,0),y=sing(P,k=>k.midi,.35,0,+$('ti').value,0);go('tuned',URL.createObjectURL(wav([y],44100)))};
+$('bT').onclick=()=>{if(!A||who==='tuned'&&!au.paused)return go('tuned','');const P=voicePlan(hum,44100,A,15/A.bpm,0),y=finishVoice(P,sing(P,k=>k.midi,{tune:+$('ti').value}));go('tuned',URL.createObjectURL(wav([y],44100)))};
 const move=e=>{const r=$('hero').getBoundingClientRect();mo=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));ease=0;hero()};$('hero').onpointermove=move;$('hero').onpointerdown=move;
 label();dial();
 fetch('../demo.json').then(r=>r.json()).then(a=>{A=a;hum=demoHum();humUrl=URL.createObjectURL(wav([hum],44100));hero();dial();if(!calm){const s=performance.now(),f=t=>{if(!ease)return;mo=.5-.42*Math.cos((t-s)/2600);hero();if(t-s<17000)requestAnimationFrame(f)};requestAnimationFrame(f)}}).catch(()=>{});

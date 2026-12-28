@@ -15,62 +15,6 @@ async function loadKit(names){
   }));
 }
 
-/* ---------- Your voice, in tune and in time (TD-PSOLA: keeps the character of the voice while moving its pitch) ---------- */
-function voicePlan(x,sr,A,u,shift){
-  const N=A.notes,F=A.F,hop=F.hop,pre=.3;
-  const an=[[Math.max(0,N[0].on-.12),N[0].pos*u-.12]];
-  N.forEach((k,i)=>{
-    const o=k.pos*u,e=(k.pos+k.len)*u,nx=N[i+1];
-    an.push([k.on,o]);
-    let so=k.off,eo=Math.max(o+.06,e-.02);if(nx){so=Math.min(so,nx.on-.005);eo=Math.min(eo,nx.pos*u-.005)}
-    if(so>k.on+.02&&eo>o+.02)an.push([so,eo]);
-  });
-  const l=an[an.length-1];an.push([l[0]+.15,l[1]+.15]);
-  const pts=[an[0]];for(const p of an.slice(1)){const q=pts[pts.length-1];if(p[0]>q[0]+.001&&p[1]>q[1]+.001)pts.push(p)}
-  // Smoothed copy, to put pitch marks on the same point of every cycle.
-  const m=new Float32Array(x.length),a=1-Math.exp(-2*Math.PI*600/sr);let z=0,z2=0;for(let i=0;i<x.length;i++){z+=a*(x[i]-z);z2+=a*(z-z2);m[i]=z2}
-  const nf=F.pitch.length,top=Math.max(...F.loud),ok=t=>t>=0&&t<nf&&F.conf[t]>.4&&F.loud[t]>top-38;
-  const marks=[],per=[],vo=[];let p=0;
-  while(p<x.length){
-    const t=Math.round(p/sr/hop);
-    if(ok(t)){
-      const T=sr/F.pitch[t],fresh=!marks.length||!vo[vo.length-1];
-      let c=p,lo=Math.floor(p-(fresh?0:T*.18)),hi=Math.ceil(p+(fresh?T:T*.18)),b=-1e9;
-      for(let i=Math.max(0,lo);i<Math.min(x.length,hi);i++)if(m[i]>b){b=m[i];c=i}
-      if(marks.length&&c<=marks[marks.length-1])c=marks[marks.length-1]+Math.max(8,Math.floor(T*.8));
-      marks.push(c);per.push(T);vo.push(true);p=c+T;
-    }else{marks.push(Math.floor(p));per.push(sr*.006);vo.push(false);p+=sr*.006}
-  }
-  const med=N.map(k=>k.raw+A.tune);
-  return{pts,marks,per,vo,F,N,med,pre,len:Math.ceil((pre+pts[pts.length-1][1]+.05)*sr),x,sr,u,shift,top};
-}
-// toNote maps a note to the pitch to sing; keep is how much of the natural wobble stays.
-// tune 0 leaves the singing as it was, 75 is polished, 100 snaps hard. char shifts the size of the voice, not its notes.
-function sing(P,toNote,keep=.4,cents=0,tune=75,char=0){
-  const mixT=Math.min(1,tune/75),hard=Math.max(0,(tune-75)/25),glide=.018*(1-hard)+.0008,kp=keep*(1-hard),cr=2**(char/12);
-  const {pts,marks,per,vo,F,N,med,pre,x,sr,u}=P,y=new Float32Array(P.len),hop=F.hop;
-  const tg=N.map((k,i)=>toNote(k,i)+P.shift+cents/100);
-  let s=0,k=0,mi=0,cur=null,t=pts[0][1];const end=pts[pts.length-1][1];
-  while(t<end){
-    while(s<pts.length-2&&t>=pts[s+1][1])s++;
-    const a=pts[s],b=pts[s+1],src=a[0]+(t-a[1])*(b[0]-a[0])/(b[1]-a[1]),q=src*sr;
-    while(mi<marks.length-1&&Math.abs(marks[mi+1]-q)<=Math.abs(marks[mi]-q))mi++;
-    while(k<N.length-1&&t>=N[k+1].pos*u-.02)k++;
-    const T=per[mi];let O=T,g=1;
-    if(vo[mi]){
-      const f=Math.min(F.pitch.length-1,Math.round(src/hop)),dev=F.conf[f]>.5?Math.max(-1.2,Math.min(1.2,hz2m(F.pitch[f])-med[k])):0;
-      const own=N[k].raw+tg[k]-N[k].midi+dev,want=own+(tg[k]+dev*kp-own)*mixT;cur=cur===null?want:cur+(want-cur)*Math.min(1,T/sr/glide);
-      O=sr/m2hz(cur);g=Math.min(1.5,Math.max(.6,Math.sqrt(O/T)));
-    }else{const f=Math.min(F.pitch.length-1,Math.round(src/hop));g=F.loud[f]<P.top-30?.0:.5}
-    if(g>0){const h=Math.ceil(T),c=Math.round((t+pre)*sr),m=marks[mi];
-      for(let i=-h;i<=h;i++){const o=c+i,j=m+Math.round(i*cr);if(o>=0&&o<y.length&&j>=0&&j<x.length)y[o]+=x[j]*g*(.5+.5*Math.cos(Math.PI*i/h))}}
-    t+=O/sr;
-  }
-  let e=0,n=0;for(let i=0;i<y.length;i+=4)if(Math.abs(y[i])>.005){e+=y[i]*y[i];n++}
-  const gg=.13/Math.sqrt(e/(n||1)+1e-9);for(let i=0;i<y.length;i++)y[i]*=gg;
-  return y;
-}
-
 /* ---------- The shape of the song ---------- */
 function plan(A,S){
   const L=A.bars,bar=240/S.bpm,min=L<=4?4:L,sec=[],add=(name,lv,bars)=>sec.push({name,lv,bars}),phr=min*bar,rep=phr<9?2:1,intro=bar>3?2:4; // fast genres repeat short tunes so the song still lasts about a minute
@@ -84,6 +28,7 @@ function plan(A,S){
 function biquad(x,type,f,q=.707,g=0){
   const w=2*Math.PI*Math.min(f,Rate*.47)/Rate,c=Math.cos(w),s=Math.sin(w),a=s/(2*q),Z=10**(g/40);let b0,b1,b2,a0,a1,a2;
   if(type==='lp'){b1=1-c;b0=b2=b1/2;a0=1+a;a1=-2*c;a2=1-a}else if(type==='hp'){b0=b2=(1+c)/2;b1=-(1+c);a0=1+a;a1=-2*c;a2=1-a}
+  else if(type==='bp'){b0=a;b1=0;b2=-a;a0=1+a;a1=-2*c;a2=1-a}
   else if(type==='pk'){b0=1+a*Z;b1=-2*c;b2=1-a*Z;a0=1+a/Z;a1=-2*c;a2=1-a/Z}
   else{const h=2*Math.sqrt(Z)*a,k=type==='hs'?1:-1;b0=Z*(Z+1+k*(Z-1)*c+h);b1=-2*k*Z*(Z-1+k*(Z+1)*c);b2=Z*(Z+1+k*(Z-1)*c-h);a0=Z+1-k*(Z-1)*c+h;a1=2*k*(Z-1-k*(Z+1)*c);a2=Z+1-k*(Z-1)*c-h}
   b0/=a0;b1/=a0;b2/=a0;a1/=a0;a2/=a0;let z1=0,z2=0;for(let i=0;i<x.length;i++){const v=x[i],y=b0*v+z1;z1=b1*v-a1*y+z2;z2=b2*v-a2*y;x[i]=y}
@@ -224,12 +169,12 @@ async function renderSong(A,S,x,sr,tick=()=>{}){
   for(const s of P.sec){const n=P.sec[P.sec.indexOf(s)+1];if(!n||n.lv<2||D.g==='Rock and metal')continue;const t0=(s.at+s.bars-1)*bar,b=C.createBuffer(1,Math.ceil(bar*Rate),Rate),d=b.getChannelData(0);for(let q=0;q<d.length;q++)d[q]=(r()*2-1)*(q/d.length)**2.5;const k=C.createBufferSource();k.buffer=b;const f=Q('bandpass',900,.8,0,G(D.g==='Electronic'||S.style==='kpop'||S.style==='pop'?.12:.025,duck));f.frequency.setValueAtTime(500,t0);f.frequency.exponentialRampToValueAtTime(7000,t0+bar);k.connect(f);k.start(t0)}
   if(D.dusty){const n=C.createBuffer(1,Rate*4,Rate),d=n.getChannelData(0);let z=0;for(let i=0;i<d.length;i++){z+=.08*((r()*2-1)-z);d[i]=z*.05+(r()<.00012?(r()-.5)*.6:0)}const s=C.createBufferSource();s.buffer=n;s.loop=true;s.connect(G(.1,mst));s.start(0)}
   if(useV){
-    const Vp=voicePlan(x,sr,A,u,S.key),mk=y=>{const b=C.createBuffer(1,y.length,sr);b.getChannelData(0).set(y);return b},same=k=>k.midi,vb={},jobs=[['main',same,.35,0]];
-    if(X.thick>0)jobs.push(['dl',same,.55,-9],['dr',same,.2,10]);if(X.harm>0)jobs.push(['hi',third,.3,0]);if(X.harm>=75)jobs.push(['lo',k=>k.midi-12,.3,4]);
-    for(const[n,f,w,c]of jobs){vb[n]=mk(sing(Vp,f,w,c,n==='main'?X.tune:Math.max(70,X.tune),X.char));await new Promise(q=>setTimeout(q))}
+    const Vp=voicePlan(x,sr,A,u,S.key),mk=y=>{const b=C.createBuffer(1,y.length,sr);b.getChannelData(0).set(y);return b},same=k=>k.midi,vb={},hard=Math.max(70,X.tune),jobs=[['main',same,{tune:X.tune}]];
+    if(X.thick>0)jobs.push(['dl',same,{tune:hard,cents:-8,seed:2,late:.004,own:.3}],['dr',same,{tune:hard,cents:9,seed:3,own:.25}]);if(X.harm>0)jobs.push(['hi',third,{tune:hard,seed:4}]);if(X.harm>=75)jobs.push(['lo',k=>k.midi-12,{tune:hard,cents:4,seed:5}]);
+    for(const[n,f,o]of jobs){vb[n]=mk(finishVoice(Vp,sing(Vp,f,{vib:X.vib,steady:X.steady,char:X.char,...o}),Vp.tone));await new Promise(q=>setTimeout(q))}
     tick(.58);
     const bus=G(10**(-6.5/20)*((S.voxVol??100)/100)**1.6,mst),vc=comp(-24,4,.004,.12,bus),bright=(X.air-50)/50,body=(X.body-50)/50;
-    let ch=Q('highshelf',7500,0,4+bright*7,vc);ch=Q('peaking',2800,.9,3.5+bright*2,ch);ch=Q('peaking',320,1,-3+body*2,ch);ch=Q('lowshelf',190,0,body*6,ch);if(X.drive)ch=shape(1+X.drive*.13,ch);if(X.air<40)ch=Q('lowpass',3200+X.air*320,.8,0,ch);
+    let ch=Q('highshelf',8000,0,2.5+bright*7,vc);ch=Q('peaking',3000,.9,1.5+bright*2.5,ch);ch=Q('peaking',320,1,-1+body*2,ch);ch=Q('lowshelf',190,0,body*6,ch);if(X.drive)ch=shape(1+X.drive*.13,ch);if(X.air<40)ch=Q('lowpass',3200+X.air*320,.8,0,ch);
     const vIn=Q('highpass',body<0?100-body*330:100,.7,0,ch),ex=shape(6,Q('highpass',2200,.7,0,G(.1*(1+bright),vc)));const hs=C.createBiquadFilter();hs.type='highpass';hs.frequency.value=500;hs.connect(ex);vIn.connect(hs);
     const s1=G(.3*X.space/45,rin),s2=G(.2*X.echo/30,dl);bus.connect(s1);bus.connect(s2);const vBG=Q('highpass',220,.7,0,Q('highshelf',6000,0,3,bus));
     const vox=(n,t,g,p,to=vIn)=>{if(!vb[n]||g<=0)return;const s=C.createBufferSource();s.buffer=vb[n];const a=t-Vp.pre;s.connect(G(g,p?pan(p,to):to));s.start(Math.max(0,a),Math.max(0,-a))},tk=X.thick/50,hm=X.harm/50;

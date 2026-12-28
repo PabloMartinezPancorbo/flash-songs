@@ -3,9 +3,9 @@
 {
 const $=i=>document.getElementById(i),B=document.body;
 const own=!window.claude&&window.top===window,SITE='https://pablomartinezpancorbo.github.io/flash-songs/';
-const fresh=()=>({style:'lofi',bpm:89,key:0,seed:0,voice:true,voxVol:100,vx:{},vpre:'Polished',layers:bandFor('lofi')});
+const fresh=()=>({style:'lofi',bpm:89,key:0,seed:0,voice:true,voxVol:100,vx:{},vpre:'Pro singer',mel:'polished',mamt:55,layers:bandFor('lofi')});
 // Songs saved before the band editor existed get their genre's standard band.
-const wake=o=>{const s=Object.assign(fresh(),o);if(!STYLES[s.style])s.style='lofi';if(!o.layers){s.layers=bandFor(s.style);if(o.lead==='none')s.layers=s.layers.filter(l=>l.r!=='melody');else if(I[o.lead])s.layers.find(l=>l.r==='melody').i=o.lead}s.layers=s.layers.filter(l=>I[l.i]).map(l=>({...mkLayer(l.i,l.r),...l}));delete s.mix;delete s.lead;return s};
+const wake=o=>{const s=Object.assign(fresh(),o);if(!SHAPES[o.mel])s.mel='mine';if(s.vpre==='Polished')s.vpre='Pro singer';if(!STYLES[s.style])s.style='lofi';if(!o.layers){s.layers=bandFor(s.style);if(o.lead==='none')s.layers=s.layers.filter(l=>l.r!=='melody');else if(I[o.lead])s.layers.find(l=>l.r==='melody').i=o.lead}s.layers=s.layers.filter(l=>I[l.i]).map(l=>({...mkLayer(l.i,l.r),...l}));delete s.mix;delete s.lead;return s};
 const glyph=k=>{const b=STYLES[k].beat&&BEATS[STYLES[k].beat][1],p=b?null:PERC[STYLES[k].L.find(l=>l[1]==='perc')?.[0]]?.[1],h=q=>b?((b.k?.[q]||'.')!=='.'?9:0)+(((b.s||b.p||b.r)?.[q]||'.')!=='.'?7:0)+5:p?(p[q]==='.'?4:p[q]===p[0]?19:12):q%4===0?19:q%2?4:10;return Array.from({length:16},(_,q)=>`<rect x="${q*2.7}" y="${22-h(q)}" width="1.7" height="${h(q)}" rx=".8"/>`).join('')};
 let S=fresh(),A=null,memo=null,msr=44100,id=null,isDemo=false,song=null,P0=null,peaks=null,mpeaks=null,sel=-1,undo=[],job=0,busy=false,again=false,want=false,mode='song',timer=0;
 const au=new Audio(),mu=new Audio(),cur=()=>mode==='song'?au:mu;
@@ -23,7 +23,7 @@ function fit(cv){const r=cv.getBoundingClientRect(),d=Math.min(3,devicePixelRati
 const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,Math.min(r,w/2,h/2)):g.rect(x,y,w,h);g.fill()};
 let geo=null;
 function melody(cv,o){
-  const f=A&&fit(cv);if(!f)return;const{g,w,h}=f,N=A.notes,T=A.bars*16,ms=N.map(k=>k.midi),lo=Math.min(...ms)-1,hi=Math.max(...ms)+1,top=o.top,L=o.side,bh=(h-top-o.bot)/(hi-lo+1),X=p=>L+p/T*(w-2*L),Y=m=>top+(hi-m)*bh,p=here();
+  const f=A&&fit(cv);if(!f)return;const{g,w,h}=f,N=A.notes,T=A.bars*16,ms=[...N,...(o.edit&&A.src||[])].map(k=>k.midi),lo=Math.min(...ms)-1,hi=Math.max(...ms)+1,top=o.top,L=o.side,bh=(h-top-o.bot)/(hi-lo+1),X=p=>L+p/T*(w-2*L),Y=m=>top+(hi-m)*bh,p=here();
   if(o.edit){geo={T,hi,top,bh,L,w};g.font="800 15px 'Rethink Sans',sans-serif";for(let b=0;b<A.bars;b++){if(b%2===0){g.fillStyle='#ffffff0b';g.fillRect(X(b*16),0,X(16)-L,h)}if(A.bars<=8||b%2===0){g.fillStyle='#b9a6a6';g.fillText(chordName(shifted(A.chords[b])),X(b*16)+6,22)}}}
   if(!o.edit){ // the artwork: your tune as one ribbon, with a light running along it
     const wd=Math.max(12,Math.min(26,h*.062)),P=N.map((k,i)=>{const n=N[i+1],gap=Math.min(k.len*.3,1.6);return[X(k.pos),X(k.pos+k.len-(n?gap:0)),Y(k.midi)+bh/2]}),trace=()=>{g.beginPath();P.forEach(([a,b,y],i)=>{if(!i)g.moveTo(a,y);else{const q=P[i-1],m=(q[1]+a)/2;g.bezierCurveTo(m,q[2],m,y,a,y)}g.lineTo(Math.max(a+.1,b),y)})};
@@ -34,6 +34,7 @@ function melody(cv,o){
     return}
   const thick=o.edit?Math.max(8,bh-2):Math.max(13,Math.min(34,bh*.92));
   N.forEach((k,i)=>{const live=p!==null&&p>=k.pos&&p<k.pos+k.len,x=X(k.pos)+1.5,ww=Math.max(7,X(k.len)-L-3),t=thick*(live&&!o.edit?1.28:1),y=Y(k.midi)+bh/2-t/2;g.fillStyle=o.edit?(i===sel?'#fff':B.style.getPropertyValue('--c')):live?'#fff':'#14090b';rr(g,x,y,ww,t,o.edit?5:t/2)});
+  if(o.edit&&A.src){g.strokeStyle='#ffffff70';g.lineWidth=1.5;g.setLineDash([4,3]);A.src.forEach((k,i)=>{if(N[i]&&(k.midi!==N[i].midi||k.pos!==N[i].pos)){g.beginPath();g.rect(X(k.pos)+2,Y(k.midi)+bh/2-thick/2,Math.max(6,X(k.len)-L-4),thick);g.stroke()}});g.setLineDash([])}
   g.lineJoin=g.lineCap='round';g.lineWidth=o.edit?2:2.6;const F=A.F;
   for(const k of N){if(k.on===undefined)continue;const live=p!==null&&p>=k.pos&&p<k.pos+k.len;g.strokeStyle=o.edit?(N[sel]===k?'#14090b':'#fff'):live?'#14090b':'#ffffffd0';g.beginPath();let on=false;
     for(let t=Math.floor(k.on/F.hop);t<k.off/F.hop;t++){const m=hz2m(F.pitch[t])-A.tune;if(F.conf[t]<.5||Math.abs(m-k.raw)>2){on=false;continue}const x=X(k.pos+(t*F.hop-k.on)/(k.off-k.on)*k.len*.95)+3,y=Y(m)+bh/2;on?g.lineTo(x,y):g.moveTo(x,y);on=true}g.stroke()}
@@ -101,7 +102,8 @@ async function make(){
   }catch(e){console.error(e);if(mine===job){want=false;if(B.dataset.view==='make')view('song');note(/^sound/.test(e.message)?'The instruments could not load. Check your connection, then press play.':'This device could not finish the song. Try a shorter hum or another style.')}}
   busy=false;icon();if(again)make();
 }
-const rechord=()=>{A.chords=findChords(A.notes,A.key,A.bars,S.seed,STYLES[S.style][A.key.mode==='major'?'prog':'prom'])};
+// A.src is what was sung (plus any fixes by hand); A.notes is the tune after shaping, which is what gets played.
+const rechord=()=>{A.src=A.src||A.notes.map(k=>({...k}));A.chords=findChords(A.src,A.key,A.bars,S.seed,STYLES[S.style][A.key.mode==='major'?'prog':'prom']);A.notes=shapeTune(A.src,A.key,A.chords,A.bars,S.mel,S.mamt)};
 const find=(x,sr,tick)=>new Promise((ok,no)=>{let w;const local=()=>listen(x,sr,tick).then(ok,no);try{w=new Worker('worker.js')}catch{return local()}
   w.onmessage=e=>{const d=e.data;if(d.p!==undefined)return tick(d.p);w.terminate();d.err?no(Error(d.err)):ok(d.ok)};w.onerror=()=>{w.terminate();local()};w.postMessage({x,sr})});
 function reset(){job++;song=null;peaks=null;P0=null;sel=-1;undo=[];if(busy)again=true;mode='song';press($('abm'),false);press($('abs'),true)}
@@ -154,7 +156,7 @@ $('allSt').onclick=()=>{$('dStyles').showModal()};
 for(const b of document.querySelectorAll('[data-st]'))b.onclick=()=>{$('dStyles').close();const k=b.dataset.st;if(S.style===k)return;const mine=S.layers.filter(l=>l.mine);S.style=k;S.layers=[...bandFor(k),...mine];S.seed=0;S.bpm=fitTempo(A.bpm,k);openL=-1;rechord();change(50);$('st-'+k).scrollIntoView({behavior:calm?'auto':'smooth',inline:'center',block:'nearest'})};
 
 /* voice */
-const VS={tune:['Auto-Tune',0,100],thick:['Doubling',0,100],harm:['Harmonies',0,100],air:['Brightness',0,100],body:['Warmth',0,100],space:['Reverb',0,100],echo:['Echo',0,100],drive:['Grit',0,100],char:['Voice size',-6,6]};
+const VS={tune:['Auto-Tune',0,100],vib:['Vibrato',0,100],steady:['Steady volume',0,100],thick:['Doubling',0,100],harm:['Harmonies',0,100],air:['Brightness',0,100],body:['Warmth',0,100],space:['Reverb',0,100],echo:['Echo',0,100],drive:['Grit',0,100],char:['Voice size',-6,6]};
 $('vpre').innerHTML=Object.keys(VPRE).map((n,i)=>`<button type="button" id="vp-${i}">${n}</button>`).join('');
 Object.keys(VPRE).forEach((n,i)=>$('vp-'+i).onclick=()=>{S.voice=true;S.vpre=n;S.vx={...VPRE[n]};change(50)});
 const row=(id,n,a,b)=>`<label class="sl"><span>${n}</span><input type="range" id="${id}" min="${a}" max="${b}"><output id="${id}O"></output></label>`;
@@ -187,22 +189,27 @@ let pc=null;async function taste(i){try{pc=pc||new(window.AudioContext||webkitAu
 $('cat').onclick=e=>{const i=e.target.dataset.i;if(!i)return;taste(i);if(swap>=0){const l=S.layers[swap];l.i=i;if(!canPlay(i)||!canPlay(i).includes(l.r)||l.r==='beat'||l.r==='perc'){l.r=I[i].r;l.p=null}l.mine=true}else{S.layers.push({...mkLayer(i,null,1),mine:true});openL=S.layers.length-1}swap=-1;$('dAdd').close();bandUI();change(50);if(openL===S.layers.length-1)$('band').lastChild.scrollIntoView({block:'nearest'})};
 $('flat').onclick=()=>{S.layers=bandFor(S.style);openL=-1;bandUI();change(50)};
 
+/* melody */
+$('shapes').innerHTML=Object.entries(SHAPES).map(([k,q])=>`<button type="button" id="sh-${k}">${q.n}</button>`).join('');
+for(const k in SHAPES)$('sh-'+k).onclick=()=>{S.mel=k;sel=-1;rechord();change(50)};$('mamt').oninput=e=>{S.mamt=+e.target.value;rechord();change()};
+
 $('chd').onclick=()=>{const was=A.chords.map(chordName).join();for(let i=0;i<12;i++){S.seed++;rechord();if(A.chords.map(chordName).join()!==was)break}change(50)};
 $('bpm').oninput=e=>{S.bpm=+e.target.value;change()};$('key').oninput=e=>{S.key=+e.target.value;change()};
 const sl=(i,v,t)=>{const e=$(i);e.value=v;e.style.setProperty('--p',(v-e.min)/(e.max-e.min)*100+'%');$(t[0]).textContent=t[1]};
 function ui(){
   const D=STYLES[S.style];tint(D.c);$('tag').textContent=D.name;for(const b of document.querySelectorAll('[data-st]'))press(b,b.dataset.st===S.style);
   press($('vOn'),S.voice);press($('vOff'),!S.voice);Object.keys(VPRE).forEach((n,i)=>press($('vp-'+i),S.voice&&S.vpre===n));sl('v-vol',S.voxVol,['v-volO',S.voxVol+'%']);for(const k in VS){const v=S.vx[k]??VOX[k];sl('v-'+k,v,['v-'+k+'O',k==='tune'?v>92?'Hard':v<8?'Off':v+'%':k==='char'?v?v>0?'Smaller':'Bigger':'Mine':v+'%'])}$('vsl').classList.toggle('dim',!S.voice);
+  for(const k in SHAPES)press($('sh-'+k),S.mel===k);sl('mamt',S.mamt,['mamtO',S.mamt<34?'A little':S.mamt<67?'Medium':'A lot']);$('mamtL').hidden=S.mel==='mine';{const n=A.notes.filter((k,i)=>k.midi!==A.src[i]?.midi).length,t=A.notes.filter((k,i)=>k.pos!==A.src[i]?.pos).length;$('shD').textContent=SHAPES[S.mel].d+(S.mel==='mine'?'':n||t?` Changed ${n} of ${A.notes.length} notes${t?' and the timing of '+t:''}.`:' Your tune already does this, so nothing changed.')}
   sl('bpm',S.bpm,['bpmO',S.bpm+' BPM']);sl('key',S.key,['keyO',nn(A.key.root+S.key)+(A.key.mode==='minor'?' min':' maj')]);$('chs').textContent=A.chords.map(c=>chordName(shifted(c))).join('  ');
   $('ace').textContent=`task_type="cover"\nsrc_audio="${fname()}.wav"\naudio_cover_strength=0.7\ncaption="${D.cap}, ${S.bpm} BPM, ${nn(A.key.root+S.key)} ${A.key.mode}"`;edits();
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ace').textContent);$('copy').textContent='Copied'}catch{$('copy').textContent='Select the text to copy it'}setTimeout(()=>$('copy').textContent='Copy settings',2000)};
 
 /* ---- fixing notes ---- */
-function edits(){for(const b of['up','down','del'])$(b).disabled=sel<0;$('undo').disabled=!undo.length;$('ename').textContent=sel<0?'The white line is what you sang. Tap a block to fix it.':'Selected: '+nn(A.notes[sel].midi+S.key);$('roll').setAttribute('aria-label','Notes: '+(A?A.notes.map(k=>nn(k.midi+S.key)).join(', '):''))}
+function edits(){for(const b of['up','down','del'])$(b).disabled=sel<0;$('undo').disabled=!undo.length;$('ename').textContent=sel<0?'The white line is what you sang. Dashed boxes show notes that moved. Tap a block to change it.':'Selected: '+nn(A.notes[sel].midi+S.key);$('roll').setAttribute('aria-label','Notes: '+(A?A.notes.map(k=>nn(k.midi+S.key)).join(', '):''))}
 $('roll').onclick=e=>{const r=$('roll').getBoundingClientRect(),p=(e.clientX-r.left-geo.L)/(geo.w-2*geo.L)*geo.T,m=geo.hi-(e.clientY-r.top-geo.top)/geo.bh+.5;let b=-1,bd=1e9;A.notes.forEach((k,i)=>{const dx=Math.max(0,k.pos-p,p-k.pos-k.len),d=dx*4+Math.abs(m-k.midi);if(dx<1.5&&d<bd){bd=d;b=i}});sel=b===sel?-1:b;edits();paint()};
-const keep=()=>undo.push(A.notes.map(k=>({...k}))),after=()=>{rechord();edits();change(900)},move=d=>{keep();A.notes[sel].midi+=d;A.notes[sel].edited=true;after()};
-$('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=()=>{if(A.notes.length<4)return;keep();A.notes.splice(sel,1);sel=-1;after()};$('undo').onclick=()=>{A.notes=undo.pop();sel=-1;after()};
+const keep=()=>undo.push(A.src.map(k=>({...k}))),after=()=>{rechord();edits();change(900)},move=d=>{keep();const k=A.src[sel];k.midi=A.notes[sel].midi+d;k.edited=true;after()};
+$('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=()=>{if(A.notes.length<4)return;keep();A.src.splice(sel,1);sel=-1;after()};$('undo').onclick=()=>{A.src=undo.pop();sel=-1;after()};
 
 /* ---- your songs, kept in this browser ---- */
 let count=0;const db=new Promise(ok=>{try{const r=indexedDB.open('flash-songs',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}});
